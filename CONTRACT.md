@@ -39,28 +39,33 @@ help/
   assets/...       approved images and other files
 ```
 
-A package exposes it with the package export `"./help/*": "./help/*"` and lists the files in its `files`. Developer notes stay in `docs/` and are never read; interface messages stay in `i18n/`.
+A package exposes it with the package export `"./help/*": "./help/*"`, lists the files in its `files`, and declares it in `package.json`. Developer notes stay in `docs/` and are never read; interface messages stay in `i18n/`.
 
-### The contribution
+### The declaration
 
-The host passes each contribution as a public *resource contribution envelope* (*Composition standard* in [RESOURCES.md](RESOURCES.md), public resource contributions):
+Each contribution is a *resource contribution envelope* (*Composition standard* in [RESOURCES.md](RESOURCES.md), public resource contributions), an entry of the `resources` array in `package.json`:
 
 ```ts
-type ResourceContributionRef = {
-  resourceType: 'help'
-  source: SourceName            // the namespace; must equal the manifest's source
-  release: ReleaseVersion       // the exact installed version, as SemVer
+type ResourceDeclaration = {
+  type: 'native-help'
+  namespace: SourceName         // must equal the manifest's source
   schemaVersion: 1              // of the manifest
-  location: ResourceLocation
+  release: string               // the source's own release label
+  location: string              // './help/', relative to the package
+  locales: Locale[]
   access: 'public' | 'protected'
 }
-type ResourceLocation =
-  | { kind: 'package'; name: string }     // reads <package>/help/manifest.json through its exports
-  | { kind: 'directory'; path: string }   // a host's or test's own help/ directory
-  | { kind: 'provider'; ref: string }     // a protected channel, read through the host's ResourceReader
+type ResourceContributionRef =
+  | { kind: 'package'; name: string }                       // reads the installed package's declaration and version
+  | { kind: 'directory'; path: string; declaration: ResourceDeclaration; installedRelease: ReleaseVersion }   // a host's or test's own
+  | { kind: 'provider'; ref: string; declaration: ResourceDeclaration; installedRelease: ReleaseVersion }     // read through ResourceReader
 ```
 
+Other resource types in `resources` are ignored. `appliesTo` is matched against the installed package version, or `installedRelease`, never against `release`.
+
 `access: 'public'` states that every file at the location is approved for public distribution. A protected topic must never be in a `public` contribution: compilation fails.
+
+A declaration whose location has no `manifest.json` is left out of the corpus with the optional finding `missing-manifest`; it never fails a build. Topic files with front matter but no manifest, as some sources publish today, therefore stay valid files that Help does not yet show.
 
 ### Names, keys and revisions
 
@@ -222,7 +227,7 @@ Nuxt composition:
 // nuxt.config.ts
 export default defineNuxtConfig({
   extends: ['@nuxt-layers/theme-manager', '@nuxt-layers/ui', '@nuxt-layers/help/nuxt'],
-  help: { selectedResources: [{ package: '@nuxt-layers/attendance', access: 'public' }, { directory: './help', source: 'app', access: 'public' }] },
+  help: { selectedResources: [{ kind: 'package', name: '@nuxt-layers/attendance' }] },
 })
 
 // server/plugins/help.ts
@@ -231,7 +236,7 @@ export default defineNitroPlugin(() => {
 })
 ```
 
-The layer compiles the selected resources during the Nuxt build and fails the build on any required fault. For each `selectedResources` entry the layer builds the envelope itself: `source` and `schemaVersion` from the manifest, and `release` from the installed package (or the host application for a directory), never from a setting. The host's whole Help-specific composition must not exceed 50 lines; `examples/minimal-host` must show it. A host writes no Help adapter, query, mapping or screen.
+The layer compiles the selected resources during the Nuxt build and fails the build on any required fault. Each `selectedResources` entry is a `ResourceContributionRef`; a package's release comes from the installed package, never from a setting. The host's whole Help-specific composition must not exceed 50 lines; `examples/minimal-host` must show it. A host writes no Help adapter, query, mapping or screen.
 
 ## Settings
 
@@ -287,9 +292,12 @@ type Composition = {
   status: () => ReadinessSummary
   getHelpDocumentType: (version: '1') => HelpDocumentType
   getErrorDefinitions: (version: '1') => Catalogue        // helpErrorCatalogue
+  getIndexProjection: (query: ProjectionQuery) => Promise<Outcome<ProjectionPage>>   // trusted server code only
   close: () => Promise<void>
 }
 ```
+
+`HelpSettings` is an object with the keys of [Settings](#settings), the `limits.*` rows nested under `limits`. `Assurance` is `{ level: 'aal1' | 'aal2'; phishingResistant: boolean; maxAgeSeconds?: number }`. `Catalogue` is Error Normalisation's.
 
 Composition fails with a `TypeError` whose message starts `HELP_INVALID_` or `HELP_MISSING_` when a selected mode lacks its port, a setting is invalid or the corpus is not valid for the settings. It never substitutes a provider, default policy or fixture.
 
@@ -302,6 +310,7 @@ type HelpCallContext = {
   locales: Locale[]                               // effective preference order, resolved by the host
   enabledFeatures: string[]
   correlationId: string
+  clientKey?: string                              // the host's trusted key for limiting anonymous callers
 }
 type ResolveHelpContext = (event: unknown) => Promise<HelpCallContext | null>   // null: public, no rights
 type Decide = (caller: HelpCallContext['caller'], action: string,
@@ -309,6 +318,8 @@ type Decide = (caller: HelpCallContext['caller'], action: string,
                            source: SourceName | null; id: string | null; scope: string; tenantId: string
                            siteId?: string; assurance?: Assurance }) => Promise<{ allowed: boolean; reason?: string }>
 ```
+
+A `null` context is an anonymous caller in the public area, served in the default locale. Anonymous callers without a `clientKey` share one rate limit per instance. For coverage and status, `decide` gets `scope: 'help'`, `source` the queried source or `null`, and `id: null`.
 
 The host binds trusted facts from the server only. Browser input never supplies identity, rights, tenant, area or installed release. `reason: 'step-up'` means assurance is insufficient. A throw, timeout or malformed answer from `decide` is a denial for protected content. When the host composes IAM Integration, its `resolveCaller` and `decide` fill these directly.
 
@@ -323,7 +334,7 @@ type PublishedHelp = {
   publicationId: string; confirmedRevision: string
   source: SourceName; topicId: Key; appliesTo?: ReleaseRange; locale: Locale
   title: string; summary: string; body: RichTextNode[]
-  access: AccessIntent; linkedTopicIds: Key[]; href: string
+  linkedTopicIds: Key[]; href: string                       // always public: audience everyone, low risk
 }
 
 interface HelpSearchPort {                        // Search's public query contract
@@ -363,10 +374,10 @@ type FindingCode =
   'schema' | 'duplicate-key' | 'foreign-namespace' | 'path-escape' | 'missing-file' | 'media-type' | 'too-large'
   | 'locale' | 'unsafe-content' | 'broken-link' | 'fallback-cycle' | 'category-cycle' | 'access-widening'
   | 'public-protected' | 'missing-required-topic' | 'stale-translation' | 'incompatible-release'
-  | 'duplicate-source' | 'missing-translation' | 'orphan-topic' | 'absent-optional-link'
+  | 'duplicate-source' | 'missing-manifest' | 'missing-translation' | 'orphan-topic' | 'absent-optional-link'
 ```
 
-`missing-translation`, `orphan-topic` and `absent-optional-link` are optional findings; every other code is required. An absent optional source drops its optional links. A source that contributes no help at all is not a fault.
+`missing-manifest`, `missing-translation`, `orphan-topic` and `absent-optional-link` are optional findings; every other code is required. An absent optional source drops its optional links. A source that contributes no help at all is not a fault.
 
 The corpus is immutable, has a `generation` identifier and a public and a protected part. Its format is private and versioned: only the same release of Help reads it. It may be written into the application build, never into a source folder. It replaces the previous corpus as a whole, and a rollback restores the application and corpus together.
 
@@ -391,7 +402,6 @@ interface HelpService {
   getCoverage(call: Call<CoverageQuery>): Promise<Outcome<CoveragePage>>
   getStatus(call: Call<StatusQuery>): Promise<Outcome<StatusView>>
   getAccess(call: Call<AccessQuery>): Promise<Outcome<AccessView>>
-  getIndexProjection(call: Call<ProjectionQuery>): Promise<Outcome<ProjectionPage>>
 }
 
 type ContextQuery = { key: Key; locale?: Locale; fallbackToAncestors?: boolean }
@@ -447,13 +457,17 @@ type HelpProjection = { topicId: Key; source: SourceName; locale: Locale; sectio
 For screens and other hosts that track context in the view. These never grant access and hold nothing on the server.
 
 ```ts
-const scope = createContextScope({ resolve })                 // one per view, never a server singleton
-scope.registerContext({ key, parent?, scope: 'app' | 'workspace' | 'screen' | 'section' | 'element', active })
-scope.updateContext(handle, { active })
-scope.releaseContext(handle)
-scope.reportState(fact, value)                                 // a source-approved guide state fact
-scope.resolveActiveContext()                                   // → Key | null
-scope.openHelp({ key? })                                       // → opens the permitted view, or the Help Centre
+function createContextScope(options: { resolve(key: Key): Promise<boolean>; open(key: Key | null): void }): ContextScope
+// resolve: whether a permitted topic exists for the key; open: show it, or the Help Centre for null
+type ContextScope = {
+  registerContext(input: { key: Key; parent?: Key; level: 'app' | 'artefact' | 'workspace' | 'screen' | 'section' | 'element'; active: boolean }): ContextHandle
+  updateContext(handle: ContextHandle, input: { active?: boolean; focused?: boolean }): void
+  releaseContext(handle: ContextHandle): void
+  resolveActiveContext(): Key | null
+  openHelp(input?: { key?: Key }): Promise<void>
+  reportState(fact: Key, value: string | number | boolean): void    // a source-approved guide state fact
+}
+type ContextHandle = { readonly id: string }
 ```
 
 ### Context marker
@@ -483,7 +497,7 @@ Optional, `httpEnabled: true`, under `/api/help`. Typed results are the JSON of 
 | `GET /status` | `getStatus` | `source` | `help.status:read` |
 | `GET /access` | `getAccess` | `area`, `workspaceId` | Public or current rights |
 
-`getIndexProjection` has no route: Search takes the projection through composition. `GET /assets/:id` returns the media bytes with the declared type, `Content-Disposition` for non-images and `X-Content-Type-Options: nosniff`.
+`getIndexProjection` is not a per-caller operation and has no route: Search takes the projection through composition. `GET /assets/:id` returns the media bytes with the declared type, `Content-Disposition` for non-images and `X-Content-Type-Options: nosniff`.
 
 | HTTP | When |
 |---|---|
@@ -548,11 +562,11 @@ Source state facts reach a guide only through `scope.reportState`; nothing else 
 
 Contextual lookup, exact retrieval, categories, related topics and links use only the corpus. `searchHelp` uses only the `search` port: Help adds no index and no ranking. Every hit is rechecked against the corpus or publication for release, revision, access and suppression before it is returned. Search unavailable gives `help.unavailable` (never an empty list); partial coverage gives `completeness: 'partial'`; browsing continues.
 
-Publisher articles are labelled supplementary and never silently replace native instructions. Publication and access are checked on every read, including search hits and direct links; withdrawn or unauthorised articles are `absent`, and protected text is never served stale. Publisher down leaves native help working and shows the supplementary source as unavailable. A protected article is offered only if the port can prove current access for the caller; see [Open reconciliation](#open-reconciliation).
+Publisher articles are labelled supplementary and never silently replace native instructions. Publication and access are checked on every read, including search hits and direct links; withdrawn or unauthorised articles are `absent`, and protected text is never served stale. Publisher down leaves native help working and shows the supplementary source as unavailable. Supplementary articles are public only: audience `everyone`, low risk. Publisher's public reads serve a published article to anyone, so protected or restricted help must never be published through this type; use native protected help. Offering restricted articles needs Publisher to enforce audience-restricted reads, and would be a later, separately declared addition.
 
 ### Projections for Search
 
-`getIndexProjection` pages the eligible topics of the active generation as data, one projection per locale, split at section anchors when a body exceeds 64 KiB. Withdrawn and suppressed topics appear as `state: 'withdrawn'`. Protected text is only ever given to a registered server-side consumer. The call does not need Search, and Search never calls Help to initialise.
+`getIndexProjection` pages the eligible topics of the active generation as data, one projection per locale, split at section anchors when a body exceeds 64 KiB. Withdrawn and suppressed topics appear as `state: 'withdrawn'`. It is offered to trusted server code only, and includes protected topics only when `protectedEnabled` is on; the consumer must enforce each projection's `access` before disclosure. The call does not need Search, and Search never calls Help to initialise.
 
 ### Concurrency, consistency and recovery
 
@@ -609,7 +623,15 @@ Only with `presentationEnabled: true`. All use UI controls, Theme Manager tokens
 
 The design's `presentHelp` operation is these components and `useHelp`; a host only places them.
 
-Components: `HelpButton` (the single global top-right action), `HelpPanel`, `HelpInline`, `HelpErrorLink`, `HelpGuide`. Each local component takes a `context: Key` and renders nothing when the topic cannot be shown. `useHelp()` returns a typed client with the reads above and the view-scope functions.
+| Component | Props | Emits | Draws |
+|---|---|---|---|
+| `HelpButton` | none | `open` | The single global top-right action |
+| `HelpPanel` | `open: boolean`, `topicId?: Key` (pins the panel; otherwise it follows context) | `update:open` | The context panel |
+| `HelpInline` | `context: Key` | `open(topicId)` | A short note or disclosure with a link to the guide |
+| `HelpErrorLink` | `context: Key` | `open(topicId)` | A link to correction guidance beside an error |
+| `HelpGuide` | `guideId: Key` | `exit`, `complete` | Guided steps |
+
+A local component renders nothing when the topic cannot be shown. None has slots. `useHelp()` returns `ContextScope` for the current view plus `resolveContext`, `listTopics`, `getTopic`, `listCategories`, `searchHelp`, `getGuide`, `getCoverage`, `getStatus` and `getAccess`, each taking the operation's input and `{ signal? }` and answering its `Outcome`; the server establishes the caller.
 
 Every screen keeps unsaved work and returns focus to the control that opened it; non-modal views trap no focus; states for loading, empty, partial, failed and unavailable are distinct; language and direction are marked; back and forward, copy link and print work. Screens meet WCAG 2.2 AA, including 3.3.5, and the *Presentation standard* entry in light, dark and high-contrast modes and with right-to-left text.
 
@@ -647,11 +669,25 @@ Help is never a dependency of a source's own function, and UI never imports Help
 
 ### Publisher document type
 
-`getHelpDocumentType('1')` answers the reusable Help document type the host registers with Publisher: type key `help`, fields `source`, `topicId`, `appliesTo`, `locale`, `title`, `summary`, `body` (Rich Text `document`), `audience`, `risk`, `area`, `permission`, `resourceScope` and `linkedTopicIds`, with Publisher's ordinary lifecycle. Help owns no revision, address or approval.
+`getHelpDocumentType('1')` answers the declaration the host passes to Publisher's `definePublisherDocumentType`. Publisher's own title, summary and locale are used.
+
+```ts
+{ type: 'help'
+  label: { one: 'Help article'; many: 'Help articles' }
+  fields: z.strictObject({
+    source: z.string().max(40), topicId: z.string().max(96), appliesTo: z.string().max(100).optional(),
+    body: richTextSchema({ profile: 'document', max: 262144 }),
+    linkedTopicIds: z.array(z.string().max(96)).max(32).default([]) })
+  address: { kind: 'none' }
+  listing: { listable: true; order: 'title-asc'; filterable: ['source'] }
+  lifecycle: { approval: true; scheduling: true } }
+```
+
+Publishing it publishes it to everyone. Help owns no revision, address or approval, and ignores an article whose `source` or `topicId` is not in the corpus's namespaces.
 
 ## Test doubles
 
-A conforming double implements the same types and behaviour with an in-memory corpus built from real manifests, and must reproduce: audience and area rules; masking of hidden as absent; every `MatchState`; fallback order and stale-translation refusal; cursor binding and expiry; suppression; `help.unavailable` for a failed or timed-out provider; `help.limit-exceeded`; and no effect from repeats. `@nuxt-layers/help/testing` offers `createHelpFakes()` for `resolveContext`, `decide`, `publisher`, `search`, `audit` and `logging`. A double never becomes a production path, and no production composition may select one.
+A conforming double implements the same types and behaviour with an in-memory corpus built from real manifests, and must reproduce: audience and area rules; masking of hidden as absent; every `MatchState`; fallback order and stale-translation refusal; cursor binding and expiry; suppression; `help.unavailable` for a failed or timed-out provider; `help.limit-exceeded`; and no effect from repeats. `createHelpFakes(seed?: { context?: Partial<HelpCallContext>; allow?: string[]; publications?: PublishedHelp[]; hits?: Awaited<ReturnType<HelpSearchPort['query']>>['hits'] })` from `@nuxt-layers/help/testing` answers `{ options, state }`: `options` holds `resolveContext`, `decide`, `publisher`, `search`, `audit`, `logging` and `clock` for `composeHelp` (`allow` lists permitted actions; everything else is denied), and `state.fail(port)` and `state.restore(port)` simulate outages while `state.records` lists audit and diagnostic calls. A double never becomes a production path, and no production composition may select one.
 
 ## Verification
 
@@ -690,8 +726,8 @@ These need their owners. None blocks building a consumer or a double against thi
 |---|---|---|
 | UI's published contract has no safe-tree renderer, help-marker slot or dialog and popover components; UI's design has them | UI | Graphical mode. Help must not add a second renderer or component set |
 | No published Search contract. Help's query port and projection shape above are its receiving requirements; Search's designed `QueryRequest` carries the relevance rules, and its projection text limit of 64 KiB per variant requires section projections | Search | Full-text and wider discovery |
-| Publisher's public reads carry no audience decision; a protected article cannot be proven private through them | Publisher and Help | Protected supplementary help. Public supplementary help is unaffected |
-| The resource contribution envelope is defined by the *Composition standard* without a concrete encoding; `ResourceContributionRef` above is Help's use of it | Architecture | Nothing, if other resource types adopt the same shape |
+| Publisher's design allows entitled viewers, but its published contract serves published documents to anyone | Publisher | Restricted supplementary articles, which this contract therefore does not offer |
+| Clock publishes its help with front matter and no `help/manifest.json` | Clock | Showing Clock's help; adding a manifest is compatible |
 | Logging publishes only a target diagnostic contract; Error Normalisation is partly implemented | Their owners | Real-provider verification |
 | No published contracts for Clock-timed signals beyond `now()`, Reporting's source port or Localisation | Their owners | Those optional features only |
 
