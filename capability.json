@@ -1,0 +1,233 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/help",
+  "version": "0.0.0",
+  "classification": "presentation",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Help",
+      "contractVersion": "1",
+      "interfaces": [
+        "help-engine",
+        "help-resource-contribution",
+        "help-content-validation",
+        "help-context-resolution",
+        "help-topic-retrieval",
+        "help-topic-navigation",
+        "help-search",
+        "help-coverage",
+        "help-status",
+        "help-errors",
+        "help-centre",
+        "contextual-help",
+        "inline-help",
+        "guided-assistance",
+        "help-administration",
+        "help-document-type",
+        "help-active-context",
+        "help-index-projection",
+        "help-resource-compiler",
+        "help-toolbar-entry",
+        "help-http-api",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "RichText",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "safe-content"
+      ],
+      "purpose": "Checks Markdown and supplies the safe tree."
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Safe error projection."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Required by the optional screens; the safe-tree renderer and help markers are not yet published."
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Required by the optional screens."
+    },
+    {
+      "capability": "Authentication",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "authentication-assertion"
+      ],
+      "purpose": "Protected help: session and assurance, supplied by the host."
+    },
+    {
+      "capability": "Identity",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "standing-query"
+      ],
+      "purpose": "Protected help: principal and tenant scope, supplied by the host."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "^4",
+      "optional": true,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Protected help, coverage and status."
+    },
+    {
+      "capability": "IamIntegration",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "caller-resolution",
+        "access-decision-port"
+      ],
+      "purpose": "A host's choice of IAM composition."
+    },
+    {
+      "capability": "PublisherService",
+      "contractVersion": "^2",
+      "optional": true,
+      "interfaces": [
+        "published-content",
+        "document-types"
+      ],
+      "purpose": "Supplementary help."
+    },
+    {
+      "capability": "Search",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "search-query",
+        "source-projection"
+      ],
+      "purpose": "Full-text and wider discovery."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^0",
+      "optional": true,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Required where evidence of a privileged read or refusal is mandatory."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Safe operational diagnostics."
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "current-time"
+      ],
+      "purpose": "Qualified observation times."
+    },
+    {
+      "capability": "Reporting",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "report-source"
+      ],
+      "purpose": "Scoped quality counts."
+    },
+    {
+      "capability": "Localisation",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "translation-workflow"
+      ],
+      "purpose": "Sources' translation of their own files; no run-time call."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./compiler",
+    "./nuxt",
+    "./nuxt/server",
+    "./testing"
+  ],
+  "ports": [
+    {
+      "port": "resolveContext",
+      "optional": false
+    },
+    {
+      "port": "decide",
+      "optional": true,
+      "purpose": "Protected help, coverage and status"
+    },
+    {
+      "port": "publisher",
+      "optional": true,
+      "purpose": "Supplementary help"
+    },
+    {
+      "port": "search",
+      "optional": true,
+      "purpose": "Full-text discovery"
+    },
+    {
+      "port": "reader",
+      "optional": true,
+      "purpose": "Protected resource provider"
+    },
+    {
+      "port": "audit",
+      "optional": true,
+      "purpose": "Mandatory evidence"
+    },
+    {
+      "port": "logging",
+      "optional": true,
+      "purpose": "Diagnostics"
+    },
+    {
+      "port": "clock",
+      "optional": true,
+      "purpose": "Observation times"
+    }
+  ],
+  "integration": {
+    "composition": "one composeHelp or provideHelp call; no tasks, database or events",
+    "consumers": "contribute help/ files and context keys; use operations, HTTP routes or components"
+  }
+}
