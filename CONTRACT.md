@@ -694,3 +694,8 @@ These need their owners. None blocks building a consumer or a double against thi
 | The resource contribution envelope is defined by the *Composition standard* without a concrete encoding; `ResourceContributionRef` above is Help's use of it | Architecture | Nothing, if other resource types adopt the same shape |
 | Logging publishes only a target diagnostic contract; Error Normalisation is partly implemented | Their owners | Real-provider verification |
 | No published contracts for Clock-timed signals beyond `now()`, Reporting's source port or Localisation | Their owners | Those optional features only |
+
+
+## Scheduler resources
+
+Consume Scheduler's versioned help contribution under namespace scheduler, release and schemaVersion 1, public/protected resource access, location help/ and declared message keys; only through release-owned Help contribution admission, with current source/disclosure permissions for protected topics. Unknown schema, missing resource, withdrawal or unavailable authorization does not expose fallback protected material; Scheduler's headless operation is independent of Help. Help owns publishing and navigation; Scheduler owns resource content.
