@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 1,
+  "profile": "conceptual",
+  "id": "help",
+  "name": "Help",
+  "description": "Discovers, validates, resolves and presents artefact-owned, release-compatible help with optional supplementary publications.",
+  "kind": "presentation",
+  "subtype": "presentation-kit",
+  "classification": "presentation",
+  "ownership": "none",
+  "designRecord": "docs/presentation/help/presentation-record.md",
+  "provides": [
+    {
+      "id": "help-engine",
+      "type": "service",
+      "description": "Compose and run framework-independent help resolution."
+    },
+    {
+      "id": "help-resource-contribution",
+      "type": "configuration",
+      "description": "Versioned source-owned help contributions and context declarations."
+    },
+    {
+      "id": "help-content-validation",
+      "type": "query",
+      "description": "Validate resource sets and return bounded findings."
+    },
+    {
+      "id": "help-context-resolution",
+      "type": "query",
+      "description": "Resolve compatible authorised context help."
+    },
+    {
+      "id": "help-topic-retrieval",
+      "type": "query",
+      "description": "Return permitted safe topics and provenance."
+    },
+    {
+      "id": "help-topic-navigation",
+      "type": "query",
+      "description": "Browse permitted topics and relationships."
+    },
+    {
+      "id": "help-search",
+      "type": "query",
+      "description": "Query the authorised active help corpus through Search when selected."
+    },
+    {
+      "id": "help-coverage",
+      "type": "query",
+      "description": "Inspect authorised coverage and resource findings."
+    },
+    {
+      "id": "help-status",
+      "type": "query",
+      "description": "Read active corpus and provider readiness."
+    },
+    {
+      "id": "help-errors",
+      "type": "errors",
+      "description": "Stable source-owned error codes and safe message references."
+    },
+    {
+      "id": "help-centre",
+      "type": "presentation",
+      "description": "Accessible help centre and article viewer."
+    },
+    {
+      "id": "contextual-help",
+      "type": "presentation",
+      "description": "Contextual panel and error assistance from global and local Help controls."
+    },
+    {
+      "id": "inline-help",
+      "type": "presentation",
+      "description": "Optional local field and action explanations through the uniform Help view."
+    },
+    {
+      "id": "guided-assistance",
+      "type": "presentation",
+      "description": "User-controlled guided steps."
+    },
+    {
+      "id": "help-administration",
+      "type": "presentation",
+      "description": "Read-only authorised help coverage view."
+    },
+    {
+      "id": "help-document-type",
+      "type": "data",
+      "description": "Reusable supplementary Publisher document type."
+    },
+    {
+      "id": "help-active-context",
+      "type": "service",
+      "description": "Register, update and release view-scoped contexts and resolve the global Help action."
+    },
+    {
+      "id": "help-index-projection",
+      "type": "query",
+      "description": "Independently available authorised help projection and revision or withdrawal facts for selected discovery."
+    },
+    {
+      "id": "help-resource-compiler",
+      "type": "service",
+      "description": "Framework-independent compiler of versioned public resource contributions into a safe derived corpus."
+    },
+    {
+      "id": "help-toolbar-entry",
+      "type": "presentation",
+      "description": "Single global top-right Help button alongside optional contextual access points."
+    },
+    {
+      "id": "help-http-api",
+      "type": "http-api",
+      "description": "Optional read-only HTTP mapping of the public typed Help service, with the same IAM decisions and safe outcomes."
+    },
+    {
+      "id": "help-resources",
+      "type": "data",
+      "description": "Version-compatible native Help guidance, metadata, stable context identifiers and language variants owned by Help itself, resolved through the same engine and access rules as other source contributions."
+    },
+    {
+      "id": "internationalisation-resources",
+      "type": "data",
+      "description": "Version-compatible namespaced Help interface message catalogues and translations for standard views, controls, states, accessible announcements and error references, assembled independently of Help by the host."
+    }
+  ],
+  "requires": [
+    {
+      "id": "rich-text",
+      "optional": false,
+      "rationale": "Safe formatted content validation",
+      "scope": "Native and supplementary formatted help"
+    },
+    {
+      "id": "ui",
+      "optional": true,
+      "rationale": "Shared controls and safe tree rendering",
+      "scope": "Required when GUI is enabled",
+      "absenceMode": "Headless core remains available; standard GUI is disabled and cannot be accepted without this prerequisite."
+    },
+    {
+      "id": "theme-manager",
+      "optional": true,
+      "rationale": "Effective theme and semantic tokens",
+      "scope": "Required when GUI is enabled",
+      "absenceMode": "Headless core remains available; standard GUI is disabled and cannot be accepted without this prerequisite."
+    },
+    {
+      "id": "authorisation",
+      "optional": true,
+      "rationale": "Current source-declared permissions, risk and scope for protected help",
+      "scope": "Protected help",
+      "absenceMode": "Only approved low-risk public help; protected requests denied."
+    },
+    {
+      "id": "publisher",
+      "optional": true,
+      "rationale": "Independently managed supplementary help",
+      "scope": "Supplementary help",
+      "absenceMode": "Native help remains available."
+    },
+    {
+      "id": "search",
+      "optional": true,
+      "rationale": "Authorised full-text Help discovery through Search's public query contract",
+      "scope": "Required for selected full-text or wider discovery",
+      "absenceMode": "Refuse affected free-text queries; contextual lookup, exact retrieval and browsing remain available."
+    },
+    {
+      "id": "error-normalisation",
+      "optional": false,
+      "rationale": "Safe Help error structures",
+      "scope": "Help errors"
+    },
+    {
+      "id": "logging",
+      "optional": true,
+      "rationale": "Redacted operational diagnostics",
+      "scope": "Diagnostics",
+      "absenceMode": "Lookup results remain unchanged; report diagnostic absence."
+    },
+    {
+      "id": "clock",
+      "optional": true,
+      "rationale": "Qualified operational time where needed",
+      "scope": "Timed operational signals",
+      "absenceMode": "No qualified time claim."
+    },
+    {
+      "id": "reporting",
+      "optional": true,
+      "rationale": "Scoped aggregate quality reporting",
+      "scope": "Quality reporting",
+      "absenceMode": "Coverage remains locally available."
+    },
+    {
+      "id": "localisation",
+      "optional": true,
+      "rationale": "Optional source translation workflow",
+      "scope": "Translation coordination",
+      "absenceMode": "Use approved bundled language variants."
+    },
+    {
+      "id": "audit",
+      "optional": true,
+      "rationale": "Accountable evidence for applicable privileged Help operations",
+      "scope": "Privileged operations requiring evidence",
+      "absenceMode": "Refuse affected operations when evidence is mandatory; public help remains available."
+    },
+    {
+      "id": "authentication",
+      "optional": true,
+      "rationale": "Trusted session and assurance facts through host IAM ports",
+      "scope": "Protected help",
+      "absenceMode": "Only approved low-risk public help."
+    },
+    {
+      "id": "identity",
+      "optional": true,
+      "rationale": "Trusted principal and tenant scope through host IAM ports",
+      "scope": "Protected help",
+      "absenceMode": "Only approved low-risk public help."
+    },
+    {
+      "id": "iam-integration",
+      "optional": true,
+      "rationale": "Optional composed caller resolution and access decision ports; no duplicate IAM ownership",
+      "scope": "Host-selected IAM composition",
+      "absenceMode": "Use equivalent host-supplied public IAM contracts or public-only help."
+    }
+  ],
+  "relationships": [
+    {
+      "target": "rich-text",
+      "type": "interface-consumption",
+      "rationale": "Safe formatted content validation"
+    },
+    {
+      "target": "ui",
+      "type": "interface-consumption",
+      "rationale": "Shared controls and safe tree rendering"
+    },
+    {
+      "target": "theme-manager",
+      "type": "interface-consumption",
+      "rationale": "Effective theme and semantic tokens"
+    },
+    {
+      "target": "authorisation",
+      "type": "interface-consumption",
+      "rationale": "Current protected topic access"
+    },
+    {
+      "target": "publisher",
+      "type": "interface-consumption",
+      "rationale": "Independently managed supplementary help"
+    },
+    {
+      "target": "search",
+      "type": "interface-consumption",
+      "rationale": "Authorised full-text Help discovery through Search's public query contract"
+    },
+    {
+      "target": "error-normalisation",
+      "type": "interface-consumption",
+      "rationale": "Safe Help error structures"
+    },
+    {
+      "target": "logging",
+      "type": "interface-consumption",
+      "rationale": "Redacted operational diagnostics"
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "rationale": "Qualified operational time where needed"
+    },
+    {
+      "target": "reporting",
+      "type": "interface-consumption",
+      "rationale": "Scoped aggregate quality reporting"
+    },
+    {
+      "target": "content-editor",
+      "type": "information-exchange",
+      "rationale": "Authorised document reference and independent host navigation link; no Help-to-Editor runtime call."
+    },
+    {
+      "target": "localisation",
+      "type": "interface-consumption",
+      "rationale": "Optional source translation workflow"
+    },
+    {
+      "target": "audit",
+      "type": "interface-consumption",
+      "rationale": "Required evidence through the public Audit intake where applicable."
+    },
+    {
+      "target": "authentication",
+      "type": "interface-consumption",
+      "rationale": "Trusted session and assurance facts through host IAM ports"
+    },
+    {
+      "target": "identity",
+      "type": "interface-consumption",
+      "rationale": "Trusted principal and tenant scope through host IAM ports"
+    },
+    {
+      "target": "iam-integration",
+      "type": "interface-consumption",
+      "rationale": "Optional composed caller resolution and access decision ports; no duplicate IAM ownership"
+    }
+  ],
+  "governingDecisions": [
+    "ADR-0001",
+    "ADR-0004",
+    "ADR-0008",
+    "ADR-0009",
+    "ADR-0010",
+    "ADR-0011",
+    "ADR-0012",
+    "ADR-0016",
+    "ADR-0019",
+    "ADR-0022"
+  ],
+  "unresolvedRelationships": [],
+  "implementation": [
+    "typescript",
+    "nuxt-layer"
+  ],
+  "deployment": [
+    "build-time",
+    "in-process"
+  ],
+  "presentation": "optional"
+}
